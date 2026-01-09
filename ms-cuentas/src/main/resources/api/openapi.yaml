@@ -1,0 +1,211 @@
+openapi: 3.0.3
+info:
+  title: Accounts Microservice
+  description: API for managing Accounts and Movements
+  version: 1.0.0
+servers:
+  - url: http://localhost:8082
+    description: Local Server
+
+paths:
+  /cuentas:
+    post:
+      tags:
+        - Cuentas
+      summary: Crear cuenta
+      operationId: createCuenta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CuentaRequest'
+      responses:
+        '201':
+          description: Created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaResponse'
+
+  /cuentas/{numeroCuenta}:
+    get:
+      tags:
+        - Cuentas
+      summary: Obtener cuenta por numero
+      operationId: getCuentaByNumero
+      parameters:
+        - name: numeroCuenta
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Account found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CuentaResponse'
+        '404':
+          description: Account not found
+
+  /cuentas/{numeroCuenta}/movimientos:
+    get:
+      tags:
+        - Movimientos
+      summary: Obtener movimientos de una cuenta
+      operationId: getMovimientosByCuenta
+      parameters:
+        - name: numeroCuenta
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: List found
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MovimientoResponse'
+    post:
+      tags:
+        - Movimientos
+      summary: Registrar movimiento
+      operationId: createMovimiento
+      parameters:
+        - name: numeroCuenta
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MovimientoRequest'
+      responses:
+        '201':
+          description: Created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MovimientoResponse'
+        '400':
+          description: Bad request
+
+  /reports:
+    get:
+      tags:
+        - Reports
+      summary: Generate a statement of account for a client within a date range
+      operationId: getAccountStatement
+      parameters:
+        - name: clientId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: startDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Report generated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountStatementReport'
+        '404':
+          description: Client or Accounts not found
+
+components:
+  schemas:
+    CuentaRequest:
+      type: object
+      required: [numeroCuenta, tipo, saldo, estado, clientId]
+      properties:
+        numeroCuenta: { type: string }
+        tipo: { type: string, enum: [AHORROS, CORRIENTE] }
+        saldo: { type: number, format: double }
+        estado: { type: string, enum: [ACTIVA, BLOQUEADA] }
+        clientId: { type: integer, format: int64 }
+
+    CuentaResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        numeroCuenta: { type: string }
+        tipo: { type: string, enum: [AHORROS, CORRIENTE] }
+        saldo: { type: number, format: double }
+        estado: { type: string, enum: [ACTIVA, BLOQUEADA] }
+        fechaCreacion: { type: string, format: date }
+        clientId: { type: integer, format: int64 }
+
+    MovimientoRequest:
+      type: object
+      required: [tipo, monto]
+      properties:
+        tipo: { type: string, enum: [DEBITO, CREDITO] }
+        monto: { type: number, format: double }
+
+    MovimientoResponse:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fecha: { type: string, format: date-time }
+        tipo: { type: string, enum: [DEBITO, CREDITO] }
+        monto: { type: number, format: double }
+        saldoResultante: { type: number, format: double }
+        numeroCuenta: { type: string }
+
+    AccountStatementReport:
+      type: object
+      properties:
+        clientName: { type: string }
+        clientId: { type: integer, format: int64 }
+        accounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountReportDetails'
+
+    AccountReportDetails:
+      type: object
+      properties:
+        accountNumber: { type: string }
+        accountType: { type: string }
+        initialBalance: { type: number, format: double }
+        status: { type: boolean }
+        movements:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovementReportDetails'
+
+    MovementReportDetails:
+      type: object
+      properties:
+        date: { type: string, format: date-time }
+        movementType: { type: string }
+        value: { type: number, format: double }
+        balance: { type: number, format: double }
+
+    CustomerResponse:
+      type: object
+      properties:
+        customerId: { type: integer, format: int64 }
+        name: { type: string }
+        status: { type: boolean }
